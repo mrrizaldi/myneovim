@@ -21,6 +21,9 @@ cari semua keymap, **`Spasi ?`** keymap buffer ini.
 | `\le` | daftar error/warning |
 | `\lt` | daftar isi (TOC) |
 
+Di Mac: `Spasi m p` dan `Spasi m f` membuka PDF di Skim (tutup dari Skim). Tanpa LaTeX lokal,
+PDF-nya hasil build di server yang ikut tersinkron; `\ll` dan `\lv` tidak dipakai.
+
 Output PDF ke `output/` (sama dengan Makefile laporan). Satu preview dipakai bersama
 antar projek: pindah dari proposal ke buku-pa lalu `Spasi m p` = PDF lama diganti.
 
@@ -122,6 +125,32 @@ Sintaks di kotak ketik:
 | `]g` / `[g` | berkas berubah (git) berikutnya / sebelumnya |
 | `]d` / `[d` | berkas ber-diagnostic berikutnya / sebelumnya |
 | `Spasi /` | grep di folder ini |
+
+## Git blame (bawaan LazyVim)
+
+Cukup taruh kursor di baris, tidak perlu diseleksi.
+
+| Tombol | Fungsi |
+|---|---|
+| `Spasi g h b` | popup: siapa terakhir mengubah baris ini, kapan, commit, dan diff-nya (gitsigns) |
+| `Spasi g b` | riwayat semua commit yang pernah menyentuh baris ini (picker Snacks) |
+| `Spasi g h B` | panel blame di samping: penulis + tanggal tiap baris di berkas |
+
+## Diff ala MR — `lua/plugins/diffview.lua` (diffview.nvim)
+
+Bandingkan branch sekarang dengan branch utama (`origin/HEAD`, kalau tidak ada pakai `main`), dihitung dari merge-base seperti MR di GitLab.
+
+| Tombol | Fungsi |
+|---|---|
+| `Spasi g m` | buka / tutup diff MR: daftar berkas di kiri, diff side-by-side di kanan |
+| `Spasi g M` | riwayat commit berkas ini, tiap commit bisa dilihat diff-nya |
+| `Tab` / `Shift+Tab` | berkas berikutnya / sebelumnya (di dalam diffview) |
+| `]c` / `[c` | perubahan berikutnya / sebelumnya di berkas |
+| `g f` | buka berkas itu di tab sebelumnya untuk diedit |
+| `Spasi b` | sembunyikan / tampilkan panel daftar berkas |
+| `g ?` | bantuan semua tombol diffview |
+
+Branch lain: `:DiffviewOpen develop...HEAD`.
 
 ## Markdown (`.md`) — `lua/plugins/markdown.lua`
 

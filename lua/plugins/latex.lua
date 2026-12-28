@@ -7,6 +7,57 @@
 --   <leader>um   toggle conceal (raw source)
 -- Windows are driven through hyprctl: JSON queries + `hyprctl eval` with the Hyprland 0.57 hl.* Lua API.
 -- ponytail: Hyprland only. The X11/xdotool version was replaced 2026-11-17 (Cinnamon -> Hyprland).
+-- macOS: <leader>mp and <leader>mf open output/<name>.pdf in Skim; no window tiling and no toggle.
+
+-- match the project Makefile: build artifacts live in ./output
+local LATEXMK = {
+  out_dir = "output",
+  aux_dir = "output",
+  options = { "-synctex=1", "-interaction=nonstopmode", "-file-line-error", "-verbose" },
+}
+
+local function toggle_conceal()
+  vim.wo.conceallevel = vim.wo.conceallevel == 0 and 2 or 0
+end
+
+if vim.fn.has("mac") == 1 then
+  -- Without a local LaTeX install the PDF is built on the server and synced here.
+  local function open_skim()
+    if vim.g.vimtex_compiler_enabled == 1 and vim.fn.eval("b:vimtex.compiler.is_running() ? 1 : 0") == 0 then
+      vim.cmd("VimtexCompile")
+    end
+    local pdf = vim.fn.eval("b:vimtex.root . '/output/' . b:vimtex.name . '.pdf'")
+    if vim.fn.filereadable(pdf) == 0 then
+      vim.notify("LaTeX preview: PDF belum ada: " .. pdf, vim.log.levels.WARN)
+      return
+    end
+    vim.system({ "open", "-a", "Skim", pdf }, { text = true }, function(res)
+      if res.code ~= 0 then
+        vim.schedule(function()
+          vim.notify("LaTeX preview: " .. vim.trim(res.stderr), vim.log.levels.ERROR)
+        end)
+      end
+    end)
+  end
+
+  return {
+    {
+      "lervag/vimtex",
+      init = function()
+        vim.g.vimtex_view_method = "skim"
+        vim.g.vimtex_view_automatic = 0
+        vim.g.vimtex_compiler_enabled = vim.fn.executable("latexmk")
+        vim.g.vimtex_compiler_latexmk = LATEXMK
+        vim.g.vimtex_quickfix_open_on_warning = 0
+      end,
+      keys = {
+        { "<leader>mp", open_skim, ft = "tex", desc = "LaTeX Preview (Skim)" },
+        { "<leader>mf", open_skim, ft = "tex", desc = "LaTeX Preview (Skim)" },
+        { "<leader>um", toggle_conceal, ft = "tex", desc = "Toggle LaTeX conceal (raw)" },
+      },
+    },
+  }
+end
 
 local PDF_ZOOM = 0.926 -- tile width = A4 page width at tile height * this (0.926 -> 865 px on the 27" 1440p); zathurarc adjust-open "width" fills it
 local CHROME = 60 -- px of zathura statusbar + page padding
@@ -273,12 +324,7 @@ return {
     init = function()
       -- zathura_simple: no xdotool (X11-only); zathura itself reuses the open instance over D-Bus
       vim.g.vimtex_view_method = "zathura_simple"
-      -- match the project Makefile: build artifacts live in ./output
-      vim.g.vimtex_compiler_latexmk = {
-        out_dir = "output",
-        aux_dir = "output",
-        options = { "-synctex=1", "-interaction=nonstopmode", "-file-line-error", "-verbose" },
-      }
+      vim.g.vimtex_compiler_latexmk = LATEXMK
       vim.g.vimtex_quickfix_open_on_warning = 0
       vim.g.vimtex_view_automatic = 0 -- open() decides when the viewer opens
 
@@ -316,14 +362,7 @@ return {
     keys = {
       { "<leader>mp", function() toggle("split") end, ft = "tex", desc = "LaTeX Preview (split) toggle" },
       { "<leader>mf", function() toggle("full") end, ft = "tex", desc = "LaTeX Preview (fullscreen) toggle" },
-      {
-        "<leader>um",
-        function()
-          vim.wo.conceallevel = vim.wo.conceallevel == 0 and 2 or 0
-        end,
-        ft = "tex",
-        desc = "Toggle LaTeX conceal (raw)",
-      },
+      { "<leader>um", toggle_conceal, ft = "tex", desc = "Toggle LaTeX conceal (raw)" },
     },
   },
 }
